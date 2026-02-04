@@ -21,12 +21,17 @@ const elements = {
   statMastered: document.getElementById('stat-mastered'),
   progressBar: document.getElementById('progress-bar'),
   sessionMeta: document.getElementById('session-meta'),
-  onlyDue: document.getElementById('only-due'),
   shuffle: document.getElementById('shuffle'),
   reset: document.getElementById('reset'),
   tabs: Array.from(document.querySelectorAll('.tab')),
   title: document.querySelector('h1'),
   subtitle: document.querySelector('.brand p'),
+  statDueBox: document.getElementById('stat-due-box'),
+  statMasteredBox: document.getElementById('stat-mastered-box'),
+  listPanel: document.getElementById('list-panel'),
+  listTitle: document.getElementById('list-title'),
+  listBody: document.getElementById('list-body'),
+  listClose: document.getElementById('list-close'),
 };
 
 let cards = [];
@@ -42,25 +47,53 @@ function storageKey(level) {
   return `${STORAGE_KEY_PREFIX}${level}`;
 }
 
+function safeJsonParse(raw, fallback) {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    console.warn('Некорректные данные в localStorage, сбрасываю.', err);
+    return fallback;
+  }
+}
+
 function loadProgress(level) {
-  const raw = localStorage.getItem(storageKey(level));
-  return raw ? JSON.parse(raw) : {};
+  try {
+    const raw = localStorage.getItem(storageKey(level));
+    return safeJsonParse(raw, {});
+  } catch (err) {
+    console.warn('LocalStorage недоступен, прогресс не сохранится.', err);
+    return {};
+  }
 }
 
 function saveProgress() {
-  localStorage.setItem(storageKey(currentLevel), JSON.stringify(progress));
+  try {
+    localStorage.setItem(storageKey(currentLevel), JSON.stringify(progress));
+  } catch (err) {
+    console.warn('Не удалось сохранить прогресс.', err);
+  }
 }
 
 function loadSettings() {
-  const raw = localStorage.getItem(SETTINGS_KEY);
-  return raw ? JSON.parse(raw) : { onlyDue: true, level: 'HSK3' };
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    return safeJsonParse(raw, { level: 'HSK3' });
+  } catch (err) {
+    console.warn('LocalStorage недоступен, настройки не сохранятся.', err);
+    return { level: 'HSK3' };
+  }
 }
 
 function saveSettings() {
-  localStorage.setItem(
-    SETTINGS_KEY,
-    JSON.stringify({ onlyDue: elements.onlyDue.checked, level: currentLevel })
-  );
+  try {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ level: currentLevel })
+    );
+  } catch (err) {
+    console.warn('Не удалось сохранить настройки.', err);
+  }
 }
 
 function ensureProgress() {
@@ -79,12 +112,12 @@ function ensureProgress() {
 
 function isDue(card) {
   const state = progress[card.id];
+  if (!state) return true;
   return state.due <= Date.now();
 }
 
 function buildQueue() {
-  const onlyDue = elements.onlyDue.checked;
-  const filtered = cards.filter((card) => (onlyDue ? isDue(card) : true));
+  const filtered = cards.filter((card) => isDue(card));
   queue = shuffleArray(filtered.slice());
   sessionIndex = 0;
   sessionTotal = queue.length;
@@ -102,8 +135,26 @@ function updateStats() {
   elements.statTotal.textContent = cards.length;
   const dueCount = cards.filter(isDue).length;
   elements.statDue.textContent = dueCount;
-  const mastered = cards.filter((c) => progress[c.id].box >= 4).length;
+  const mastered = cards.filter((c) => progress[c.id] && progress[c.id].box >= 4).length;
   elements.statMastered.textContent = mastered;
+}
+
+function showList(title, list) {
+  elements.listTitle.textContent = title;
+  elements.listBody.textContent = list.length ? list.join(' ') : 'Пока пусто.';
+  elements.listPanel.classList.add('visible');
+}
+
+function hideList() {
+  elements.listPanel.classList.remove('visible');
+}
+
+function getDueHanziList() {
+  return cards.filter(isDue).map((c) => c.hanzi);
+}
+
+function getMasteredHanziList() {
+  return cards.filter((c) => progress[c.id] && progress[c.id].box >= 4).map((c) => c.hanzi);
 }
 
 function updateSessionUI() {
@@ -120,7 +171,9 @@ function showCard(card) {
   if (!card) {
     elements.hanzi.textContent = 'Готово!';
     elements.pinyin.textContent = '';
-    elements.ru.textContent = 'Нет карточек на сегодня. Переключите режим или обновите очередь.';
+    elements.ru.textContent = cards.length === 0
+      ? 'Не удалось загрузить карточки. Проверьте файлы data/cards-hsk3.js и data/cards-hsk4.js.'
+      : 'Нет карточек на сегодня. Переключите режим или обновите очередь.';
     elements.card.classList.add('revealed');
     return;
   }
@@ -138,6 +191,7 @@ function revealCard() {
 
 function scheduleCard(cardId, grade) {
   const state = progress[cardId];
+  if (!state) return;
   const now = Date.now();
   if (grade === 'know') {
     state.box = 4;
@@ -147,13 +201,13 @@ function scheduleCard(cardId, grade) {
   } else if (grade === 'again') {
     state.box = 1;
     state.incorrect += 1;
-    state.due = now + 10 * 60 * 1000;
+    state.due = now;
   } else if (grade === 'later') {
-    state.due = now + 60 * 60 * 1000;
+    state.due = now;
   } else if (grade === 'hard') {
     state.box = Math.max(1, state.box - 1);
     state.incorrect += 1;
-    state.due = now + 6 * 60 * 60 * 1000;
+    state.due = now;
   }
   state.lastSeen = now;
 }
@@ -212,7 +266,6 @@ function setLevel(level) {
 
 async function init() {
   const settings = loadSettings();
-  elements.onlyDue.checked = settings.onlyDue;
   const initialLevel = LEVELS.includes(settings.level) ? settings.level : 'HSK3';
   setLevel(initialLevel);
 }
@@ -227,13 +280,6 @@ elements.controls.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-grade]');
   if (!button) return;
   handleGrade(button.dataset.grade);
-});
-
-elements.onlyDue.addEventListener('change', () => {
-  saveSettings();
-  buildQueue();
-  updateSessionUI();
-  nextCard();
 });
 
 elements.shuffle.addEventListener('click', () => {
@@ -259,5 +305,29 @@ elements.tabs.forEach((tab) => {
     setLevel(tab.dataset.level);
   });
 });
+
+elements.statDueBox.addEventListener('click', () => {
+  showList(`К повторению — ${currentLevel}`, getDueHanziList());
+});
+
+elements.statMasteredBox.addEventListener('click', () => {
+  showList(`Освоено — ${currentLevel}`, getMasteredHanziList());
+});
+
+elements.statDueBox.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    showList(`К повторению — ${currentLevel}`, getDueHanziList());
+  }
+});
+
+elements.statMasteredBox.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    showList(`Освоено — ${currentLevel}`, getMasteredHanziList());
+  }
+});
+
+elements.listClose.addEventListener('click', hideList);
 
 window.addEventListener('load', init);

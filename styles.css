@@ -110,6 +110,16 @@ h1 {
   min-width: 120px;
 }
 
+.stat.clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(19, 21, 25, 0.18);
+}
+
 .stat-label {
   display: block;
   color: var(--muted);
@@ -299,6 +309,42 @@ h1 {
 .tip {
   color: var(--muted);
   font-size: 14px;
+}
+
+.list-panel {
+  margin-top: 20px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: none;
+}
+
+.list-panel.visible {
+  display: block;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.list-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.list-body {
+  margin-top: 12px;
+  padding: 14px;
+  background: #f7f4ef;
+  border-radius: 16px;
+  font-size: 20px;
+  line-height: 1.7;
+  letter-spacing: 2px;
+  word-break: break-word;
 }
 
 @media (max-width: 720px) {

@@ -22,11 +22,11 @@
           <span class="stat-label">Всего</span>
           <span class="stat-value" id="stat-total">0</span>
         </div>
-        <div class="stat">
+        <div class="stat clickable" id="stat-due-box" role="button" tabindex="0" aria-label="Показать карточки к повторению">
           <span class="stat-label">К повторению</span>
           <span class="stat-value" id="stat-due">0</span>
         </div>
-        <div class="stat">
+        <div class="stat clickable" id="stat-mastered-box" role="button" tabindex="0" aria-label="Показать освоенные карточки">
           <span class="stat-label">Освоено</span>
           <span class="stat-value" id="stat-mastered">0</span>
         </div>
@@ -66,10 +66,9 @@
 
     <section class="panel">
       <div class="panel-row">
-        <label class="toggle">
-          <input type="checkbox" id="only-due" checked />
-          <span>Показывать только карточки к повторению</span>
-        </label>
+        <div class="tip">
+          Карточки для изучения берутся только из списка “К повторению”.
+        </div>
         <button class="btn ghost" id="shuffle">Перемешать</button>
         <button class="btn ghost" id="reset">Сбросить прогресс</button>
       </div>
@@ -78,6 +77,14 @@
           Совет: сначала прочитайте иероглиф вслух, а затем нажмите на карточку.
         </div>
       </div>
+    </section>
+
+    <section class="list-panel" id="list-panel" aria-live="polite">
+      <div class="list-header">
+        <h2 id="list-title">Список</h2>
+        <button class="btn ghost" id="list-close">Скрыть</button>
+      </div>
+      <div class="list-body" id="list-body"></div>
     </section>
   </main>
 
