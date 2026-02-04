@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HSK3 Карточки — Русская платформа</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg"></div>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">漢</div>
+        <div>
+          <h1>HSK3 карточки</h1>
+          <p>Учите иероглифы через озвучивание и самопроверку</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Всего</span>
+          <span class="stat-value" id="stat-total">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">К повторению</span>
+          <span class="stat-value" id="stat-due">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Освоено</span>
+          <span class="stat-value" id="stat-mastered">0</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="card-zone">
+      <div class="card" id="card">
+        <div class="card-front">
+          <div class="hanzi" id="card-hanzi">載入…</div>
+          <div class="hint">Нажмите на карточку, чтобы увидеть перевод</div>
+        </div>
+        <div class="card-back" id="card-back">
+          <div class="pinyin" id="card-pinyin"></div>
+          <div class="ru" id="card-ru"></div>
+        </div>
+      </div>
+
+      <div class="controls" id="controls">
+        <button class="btn good" data-grade="know">Знаю</button>
+        <button class="btn repeat" data-grade="again">Не знаю</button>
+        <button class="btn later" data-grade="later">Повторить позже</button>
+        <button class="btn hard" data-grade="hard">Сложно</button>
+      </div>
+
+      <div class="session">
+        <div class="progress">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div class="session-meta" id="session-meta">0 из 0</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-row">
+        <label class="toggle">
+          <input type="checkbox" id="only-due" checked />
+          <span>Показывать только карточки к повторению</span>
+        </label>
+        <button class="btn ghost" id="shuffle">Перемешать</button>
+        <button class="btn ghost" id="reset">Сбросить прогресс</button>
+      </div>
+      <div class="panel-row">
+        <div class="tip">
+          Совет: сначала прочитайте иероглиф вслух, а затем нажмите на карточку.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data/cards.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
