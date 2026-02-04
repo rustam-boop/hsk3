@@ -1,6 +1,6 @@
-const DATA_URL = 'data/cards.json';
-const STORAGE_KEY = 'hsk3-progress-v1';
-const SETTINGS_KEY = 'hsk3-settings-v1';
+const STORAGE_KEY_PREFIX = 'hsk-progress-v1-';
+const SETTINGS_KEY = 'hsk-settings-v1';
+const LEVELS = ['HSK3', 'HSK4'];
 
 const intervalsDays = {
   1: 0,
@@ -24,6 +24,9 @@ const elements = {
   onlyDue: document.getElementById('only-due'),
   shuffle: document.getElementById('shuffle'),
   reset: document.getElementById('reset'),
+  tabs: Array.from(document.querySelectorAll('.tab')),
+  title: document.querySelector('h1'),
+  subtitle: document.querySelector('.brand p'),
 };
 
 let cards = [];
@@ -33,23 +36,31 @@ let current = null;
 let shown = false;
 let sessionIndex = 0;
 let sessionTotal = 0;
+let currentLevel = 'HSK3';
 
-function loadProgress() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+function storageKey(level) {
+  return `${STORAGE_KEY_PREFIX}${level}`;
+}
+
+function loadProgress(level) {
+  const raw = localStorage.getItem(storageKey(level));
   return raw ? JSON.parse(raw) : {};
 }
 
 function saveProgress() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  localStorage.setItem(storageKey(currentLevel), JSON.stringify(progress));
 }
 
 function loadSettings() {
   const raw = localStorage.getItem(SETTINGS_KEY);
-  return raw ? JSON.parse(raw) : { onlyDue: true };
+  return raw ? JSON.parse(raw) : { onlyDue: true, level: 'HSK3' };
 }
 
 function saveSettings() {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ onlyDue: elements.onlyDue.checked }));
+  localStorage.setItem(
+    SETTINGS_KEY,
+    JSON.stringify({ onlyDue: elements.onlyDue.checked, level: currentLevel })
+  );
 }
 
 function ensureProgress() {
@@ -129,7 +140,7 @@ function scheduleCard(cardId, grade) {
   const state = progress[cardId];
   const now = Date.now();
   if (grade === 'know') {
-    state.box = Math.min(4, state.box + 1);
+    state.box = 4;
     state.correct += 1;
     const days = intervalsDays[state.box] || 7;
     state.due = now + days * 24 * 60 * 60 * 1000;
@@ -167,31 +178,43 @@ function handleGrade(grade) {
   nextCard();
 }
 
-async function init() {
-  const settings = loadSettings();
-  elements.onlyDue.checked = settings.onlyDue;
+function setActiveTab(level) {
+  elements.tabs.forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.level === level);
+  });
+}
 
-  try {
-    const response = await fetch(DATA_URL);
-    cards = await response.json();
-  } catch (err) {
-    if (Array.isArray(window.HSK3_CARDS)) {
-      cards = window.HSK3_CARDS;
-    } else {
-      console.error('Не удалось загрузить карточки', err);
-      elements.hanzi.textContent = 'Ошибка';
-      elements.ru.textContent = 'Не удалось загрузить карточки. Откройте страницу через локальный сервер.';
-      return;
-    }
-  }
+function updateTitle(level) {
+  elements.title.textContent = `${level} карточки`;
+  elements.subtitle.textContent = 'Учите иероглифы через озвучивание и самопроверку';
+}
 
-  progress = loadProgress();
+function loadCardsForLevel(level) {
+  if (level === 'HSK3' && Array.isArray(window.HSK3_CARDS)) return window.HSK3_CARDS;
+  if (level === 'HSK4' && Array.isArray(window.HSK4_CARDS)) return window.HSK4_CARDS;
+  return [];
+}
+
+function setLevel(level) {
+  if (!LEVELS.includes(level)) return;
+  currentLevel = level;
+  setActiveTab(level);
+  updateTitle(level);
+  cards = loadCardsForLevel(level);
+  progress = loadProgress(level);
   ensureProgress();
-
   updateStats();
   buildQueue();
   updateSessionUI();
   nextCard();
+  saveSettings();
+}
+
+async function init() {
+  const settings = loadSettings();
+  elements.onlyDue.checked = settings.onlyDue;
+  const initialLevel = LEVELS.includes(settings.level) ? settings.level : 'HSK3';
+  setLevel(initialLevel);
 }
 
 // Event listeners
@@ -221,13 +244,20 @@ elements.shuffle.addEventListener('click', () => {
 
 elements.reset.addEventListener('click', () => {
   if (!confirm('Сбросить весь прогресс?')) return;
-  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(storageKey(currentLevel));
   progress = {};
   ensureProgress();
   updateStats();
   buildQueue();
   updateSessionUI();
   nextCard();
+});
+
+elements.tabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    if (tab.dataset.level === currentLevel) return;
+    setLevel(tab.dataset.level);
+  });
 });
 
 window.addEventListener('load', init);
